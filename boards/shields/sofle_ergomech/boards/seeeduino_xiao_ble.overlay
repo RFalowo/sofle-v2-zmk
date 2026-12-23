@@ -1,0 +1,42 @@
+/*
+ * PLACEHOLDER: config/sofle_ergomech.conf forces CONFIG_ZMK_RGB_UNDERGLOW=y, which requires a
+ * zmk,underglow chosen node to exist for any board being built. xiao_spi (&spi2) already has
+ * SCK/MOSI/MISO pinctrl baked into the vendored seeeduino_xiao_ble board files (D8/D10/D9), so
+ * no custom pinctrl block is needed here unlike the nice_nano/nrfmicro boards/*.overlay files.
+ *
+ * NOTE: those same physical pins (xiao_d 8/9/10) are also claimed by this shield's row/col-gpios
+ * for the key matrix. Until the Anvil's actual LED data line is confirmed, treat underglow as
+ * non-functional/conflicting rather than wired - this file exists only so CI compiles.
+ */
+
+#include <dt-bindings/led/led.h>
+
+&xiao_spi {
+    compatible = "nordic,nrf-spim";
+    status = "okay";
+
+    led_strip: ws2812@0 {
+        compatible = "worldsemi,ws2812-spi";
+
+        /* SPI */
+        reg = <0>; /* ignored, but necessary for SPI bindings */
+        spi-max-frequency = <4000000>;
+
+        /* WS2812 */
+        chain-length = <36>; /* arbitrary; change at will */
+        spi-one-frame = <0x70>;
+        spi-zero-frame = <0x40>;
+
+        color-mapping = <
+            LED_COLOR_ID_GREEN
+            LED_COLOR_ID_RED
+            LED_COLOR_ID_BLUE
+        >;
+    };
+};
+
+/ {
+    chosen {
+        zmk,underglow = &led_strip;
+    };
+};
