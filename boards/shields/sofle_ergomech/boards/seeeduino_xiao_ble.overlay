@@ -1,37 +1,42 @@
 /*
  * PLACEHOLDER: config/sofle_ergomech.conf forces CONFIG_ZMK_RGB_UNDERGLOW=y, which requires a
- * zmk,underglow chosen node to exist for any board being built. The board's own spi2 default
- * pinctrl uses SCK/MOSI/MISO on xiao_d 8/9/10, which collide with this shield's row/col-gpios,
- * so (like nice_nano.overlay did for spi3) this gives spi2 a custom MOSI-only pinctrl on a pin
- * the matrix doesn't use (xiao_d 11 / gpio0.15) instead of the board's full default.
+ * zmk,underglow chosen node to exist for any board being built.
  *
- * xiao_d 11 is unconfirmed as the real LED data line - verify against the Anvil schematic.
+ * This deliberately does NOT use xiao_spi (&spi2): the ws2812-spi driver is broken on the
+ * nRF52840's SPI0/1/2 instances (confirmed via on-device debug log - "Timeout waiting for
+ * transfer complete" / "Failed to update the RGB strip (-116)" spamming every ~200ms, matching
+ * https://github.com/zephyrproject-rtos/zephyr/issues/57147). Only SPI3 (master-only peripheral)
+ * actually completes WS2812 transfers on this SoC - same reason nice_nano.overlay/nrfmicro
+ * overlays in this shield use spi3, not spi2/spi3-via-an-interconnect-alias. seeeduino_xiao_ble's
+ * board files don't expose a "xiao" alias for spi3 at all, so it's addressed directly.
+ *
+ * MOSI pin (xiao_d 11 / gpio0.15) is unconfirmed as the Anvil's real LED data line - verify
+ * against the actual schematic.
  */
 
 #include <dt-bindings/led/led.h>
 
-/* Override the board's existing spi2_default/spi2_sleep (defined in
- * seeeduino_xiao_ble-pinctrl.dtsi) rather than redeclaring those labels,
- * which would be a duplicate-node-label devicetree error. */
-&spi2_default {
-    group1 {
-        psels = <NRF_PSEL(SPIM_MOSI, 0, 15)>;
+&pinctrl {
+    spi3_default: spi3_default {
+        group1 {
+            psels = <NRF_PSEL(SPIM_MOSI, 0, 15)>;
+        };
+    };
+
+    spi3_sleep: spi3_sleep {
+        group1 {
+            psels = <NRF_PSEL(SPIM_MOSI, 0, 15)>;
+            low-power-enable;
+        };
     };
 };
 
-&spi2_sleep {
-    group1 {
-        psels = <NRF_PSEL(SPIM_MOSI, 0, 15)>;
-        low-power-enable;
-    };
-};
-
-&xiao_spi {
+&spi3 {
     compatible = "nordic,nrf-spim";
     status = "okay";
 
-    pinctrl-0 = <&spi2_default>;
-    pinctrl-1 = <&spi2_sleep>;
+    pinctrl-0 = <&spi3_default>;
+    pinctrl-1 = <&spi3_sleep>;
     pinctrl-names = "default", "sleep";
 
     led_strip: ws2812@0 {
