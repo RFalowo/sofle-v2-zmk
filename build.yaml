@@ -21,8 +21,3 @@ include:
     shield: sofle_ergomech_right
   - board: seeeduino_xiao_ble
     shield: settings_reset
-  # TEMP DEBUG - remove once display issue is diagnosed
-  - board: seeeduino_xiao_ble
-    shield: sofle_ergomech_left
-    snippet: zmk-usb-logging
-    artifact-name: sofle_ergomech_left_debuglog
